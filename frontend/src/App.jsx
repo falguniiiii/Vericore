@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { Suspense, lazy, useState } from "react";
 import "prismjs/themes/prism-tomorrow.css";
 import Editor from "react-simple-code-editor";
 import prism from "prismjs";
-import Markdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
-import "highlight.js/styles/github-dark.css";
 import axios from "axios";
 import "./App.css";
+
+const ReviewMarkdown = lazy(() => import("./ReviewMarkdown.jsx"));
 
 function App() {
   const [code, setCode] = useState(`function sum() {
@@ -16,10 +15,6 @@ function App() {
   const [reviewResult, setReviewResult] = useState(null);
   const [isReviewing, setIsReviewing] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    prism.highlightAll();
-  }, []);
 
   async function reviewCode() {
     if (isReviewing) return;
@@ -174,9 +169,15 @@ function App() {
 
               {aiReview.status === "completed" ? (
                 <div className="ai-review-content">
-                  <Markdown rehypePlugins={[rehypeHighlight]}>
-                    {aiReview.content}
-                  </Markdown>
+                  <Suspense
+                    fallback={
+                      <p className="engine-message">
+                        Rendering AI review...
+                      </p>
+                    }
+                  >
+                    <ReviewMarkdown content={aiReview.content} />
+                  </Suspense>
                 </div>
               ) : (
                 <p className="engine-message">{aiReview.message}</p>
@@ -200,9 +201,7 @@ function App() {
                     The static-analysis rules could not run because
                     the submitted source could not be parsed.
                   </p>
-                  <p>
-                    {staticAnalysis.parseError?.message}
-                  </p>
+                  <p>{staticAnalysis.parseError?.message}</p>
                   {staticAnalysis.parseError?.line && (
                     <span className="finding-location">
                       Line {staticAnalysis.parseError.line},
@@ -213,7 +212,7 @@ function App() {
               ) : staticAnalysis.findings.length === 0 ? (
                 <div className="analysis-message analysis-clean">
                   <span className="clean-indicator">
-                    <span aria-hidden="true">✓</span>
+                    <span aria-hidden="true">âœ“</span>
                     No rule matches
                   </span>
                   <p>
@@ -252,7 +251,7 @@ function App() {
                       <h3>{finding.title}</h3>
 
                       <span className="finding-location">
-                        <span aria-hidden="true">↳</span>
+                        <span aria-hidden="true">â†³</span>
                         Line {finding.location.line},
                         column {finding.location.column}
                       </span>
