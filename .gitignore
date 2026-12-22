@@ -5,3 +5,7 @@
 coverage/
 dist/
 *.log
+
+# Local/tooling files
+.vercel/
+.DS_Store

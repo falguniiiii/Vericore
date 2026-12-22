@@ -1,24 +1,35 @@
 # Vericore
 
-**AI-Assisted Code Review with Deterministic Static Analysis**
+**AI-Assisted JavaScript Code Review with Deterministic Static Analysis**
 
-Vericore is a JavaScript code review tool that combines Gemini-powered contextual analysis with AST-based static analysis to identify potential bugs, risky code patterns, and areas for improvement.
+Vericore is a JavaScript code review tool that combines AI-powered contextual feedback with rule-based static analysis.
 
-Rather than relying entirely on AI-generated feedback, Vericore uses deterministic rules to detect specific JavaScript patterns and presents those findings separately alongside the AI review.
+It uses Google's Gemini API to review code for potential logic, security, and maintainability issues, while Espree parses JavaScript into an Abstract Syntax Tree (AST) for deterministic rule checks.
+
+The two analysis results are presented separately so developers can distinguish AI-generated suggestions from fixed rule-based findings.
 
 ## Features
 
-### AI-Powered Code Review
-- Reviews submitted JavaScript code using Google's Gemini API.
-- Identifies potential logical errors, security concerns, and maintainability issues.
-- Provides explanations and recommended fixes.
-- Uses structured review instructions to encourage evidence-based feedback and reduce speculative findings.
+- **AI code review:** Contextual feedback on potential bugs, security concerns, and maintainability.
+- **Deterministic analysis:** Custom AST-based rules for detecting specific JavaScript patterns.
+- **Separate results:** AI feedback and static-analysis findings are displayed independently.
+- **Graceful fallback:** Static analysis remains available when the Gemini API is unavailable.
+- **Parsing error detection:** Invalid JavaScript is reported separately.
+- **Input validation:** Non-empty code and a maximum input length of 20,000 characters.
+- **Rate limiting:** Limits review requests to 10 per IP within 15 minutes.
+- **Automated tests:** Backend tests for API behaviour, analysis rules, and configuration.
 
-### Deterministic Static Analysis
+## Analysis Engines
 
-Vericore uses Espree to parse JavaScript into an Abstract Syntax Tree (AST) and applies custom rules to identify specific code patterns.
+| | AI Review | Static Analysis |
+|---|---|---|
+| Engine | Google Gemini | Espree |
+| Approach | Contextual language-model review | AST-based rule checks |
+| Output | Explanations and suggested improvements | Rule-based findings |
+| Consistency | Results may vary | Same input produces the same findings |
+| API key | Required | Not required |
 
-Current rules:
+### Current Static Analysis Rules
 
 | Rule ID | Description |
 |---|---|
@@ -27,52 +38,17 @@ Current rules:
 
 Each finding includes its rule ID, severity, source location, code evidence, explanation, and suggested correction.
 
-### Combined Review Pipeline
-- Runs deterministic static analysis before attempting the AI review.
-- Displays AI review and static-analysis findings separately.
-- Preserves static-analysis results when Gemini is unavailable.
-- Reports JavaScript parsing errors independently of the AI review status.
-
-### Additional Features
-- Interactive JavaScript code editor with syntax highlighting.
-- Loading indicators and disabled submission during processing.
-- API error handling.
-- Request validation.
-- API rate limiting.
-- Responsive interface.
-- Automated backend tests.
+AI-generated findings should always be reviewed by a developer before applying suggested changes.
 
 ## How It Works
 
-```text
-          JavaScript Source Code
-                    |
-                    v
-               Express API
-                    |
-                    v
-           Deterministic Analysis
-                    |
-                    v
-                 Espree
-                    |
-                    v
-             AST Rule Checks
-                    |
-                    v
-               Gemini API
-                    |
-                    v
-              AI Code Review
-                    |
-                    v
-          Combined Review Result
-                    |
-                    v
-             React Frontend
-```
+1. The frontend submits JavaScript code to the Express API.
+2. The backend validates the request.
+3. Espree parses the code and the static-analysis engine checks supported rules.
+4. The Gemini API generates a contextual code review.
+5. Both results are returned separately to the frontend.
 
-Static analysis and AI review produce separate results. If Gemini is unavailable, the static-analysis findings are still returned. A parsing error is also reported independently.
+If the AI review is unavailable, deterministic analysis results are still preserved.
 
 ## Tech Stack
 
@@ -83,10 +59,9 @@ Static analysis and AI review produce separate results. If Gemini is unavailable
 - Prism.js
 - React Markdown
 - Highlight.js
-- React Simple Code Editor
 
 **Backend**
-- Node.js
+- Node.js 22–24
 - Express 5
 - Google Gen AI SDK
 - Gemini 3.5 Flash Lite
@@ -103,24 +78,14 @@ Static analysis and AI review produce separate results. If Gemini is unavailable
 
 ```text
 Vericore/
-│
 ├── backend/
 │   ├── src/
 │   │   ├── controllers/
-│   │   │   └── ai.controller.js
 │   │   ├── routes/
-│   │   │   └── ai.routes.js
 │   │   ├── services/
-│   │   │   ├── ai.service.js
-│   │   │   ├── review.service.js
-│   │   │   └── static-analysis.service.js
-│   │   └── app.js
-│   │
+│   │   ├── app.js
+│   │   └── config.js
 │   ├── test/
-│   │   ├── api.test.js
-│   │   ├── review.service.test.js
-│   │   └── static-analysis.test.js
-│   │
 │   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
@@ -128,16 +93,8 @@ Vericore/
 │
 ├── frontend/
 │   ├── public/
-│   │   └── vite.svg
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   │
-│   ├── eslint.config.js
-│   ├── index.html
+│   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
 │   └── vite.config.js
@@ -150,14 +107,14 @@ Vericore/
 
 ### Prerequisites
 
-- Node.js 22 or later
+- Node.js 22–24
 - npm
-- A Google Gemini API key
+- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/)
 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR-REPOSITORY-URL>
+git clone https://github.com/falguniiiii/Vericore.git
 cd Vericore
 ```
 
@@ -165,17 +122,17 @@ cd Vericore
 
 ```bash
 cd backend
-npm install
+npm ci
 ```
 
-Create a `.env` file by copying the example.
+Create a `.env` file from the example:
 
-**PowerShell:**
+**PowerShell**
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Add your Gemini API key to the `.env` file:
+Add your Gemini API key:
 
 ```env
 GOOGLE_GEMINI_KEY=your_api_key_here
@@ -184,12 +141,10 @@ GOOGLE_GEMINI_KEY=your_api_key_here
 Start the backend:
 
 ```bash
-node server.js
+npm run dev
 ```
 
-The backend runs at:
-
-`http://localhost:3000`
+The API runs at `http://localhost:3000`.
 
 ### 3. Configure the frontend
 
@@ -197,23 +152,39 @@ Open another terminal from the project root:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local URL displayed by Vite, usually:
+Open the local URL displayed by Vite, usually `http://localhost:5173`.
 
-`http://localhost:5173`
+The frontend uses `http://localhost:3000` as its default development API URL.
 
-## API Endpoint
+## Environment Variables
 
-### Generate Code Review
+### Backend
 
-**Endpoint**
+| Variable | Description |
+|---|---|
+| `GOOGLE_GEMINI_KEY` | Gemini API key. Required for AI reviews. |
+| `PORT` | Server port. Defaults to `3000`. |
+| `NODE_ENV` | Set to `production` in production. |
+| `CORS_ORIGIN` | Allowed frontend origin(s), comma-separated. |
+| `TRUST_PROXY` | Number of trusted reverse proxies, configured according to the hosting environment. |
 
-`POST /ai/get-review`
+### Frontend
 
-**Request Body**
+| Variable | Description |
+|---|---|
+| `VITE_API_URL` | Backend API base URL. Required for production builds. |
+
+**Security:** Keep API keys in backend environment variables. Never expose them through frontend variables or commit `.env` files.
+
+## API
+
+**Endpoint:** `POST /ai/get-review`
+
+Example request:
 
 ```json
 {
@@ -221,66 +192,49 @@ Open the local URL displayed by Vite, usually:
 }
 ```
 
-**Response Structure**
+The response contains two separate results:
 
-```json
-{
-  "aiReview": {
-    "status": "completed",
-    "content": "AI-generated review..."
-  },
-  "staticAnalysis": {
-    "status": "completed",
-    "findings": [],
-    "parseError": null
-  }
-}
-```
+- `aiReview` — AI-generated review and its status.
+- `staticAnalysis` — deterministic findings, analysis status, and parsing errors where applicable.
 
-**Response behaviour**
-
-- `aiReview.status` can be `completed` or `unavailable`.
-- `staticAnalysis.status` can be `completed` or `parse_error`.
-- Static-analysis findings are preserved even if Gemini cannot complete the review.
-- A parsing error includes the parser's error message and available line and column information.
-
-**HTTP Status Codes**
-
-| Status | Meaning |
-|---|---|
-| 200 | Review request processed. Individual review results may report unavailable AI analysis or a parsing error. |
-| 400 | Invalid or empty code input. |
-| 429 | Request rate limit exceeded. |
-| 502 | Unexpected review-service failure handled by the API controller. |
-
-The review endpoint allows a maximum of 10 requests per IP within a 15-minute window.
+The API also exposes `GET /` as a health-check endpoint.
 
 ## Running Tests
 
-The backend uses Node.js's built-in test runner.
+Backend tests:
 
 ```bash
 cd backend
 npm test
 ```
 
-The test suite covers:
-- API input validation and health endpoint behaviour.
-- Static-analysis rules and their expected findings.
-- JavaScript parsing errors.
-- Review-service behaviour.
-- Preservation of static-analysis results when Gemini fails.
+Frontend checks:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+## Deployment
+
+The application is configured for a separate frontend and backend deployment:
+
+- **Frontend:** Vercel
+- **Backend:** Render Web Service
+
+The production frontend requires `VITE_API_URL`. The backend requires `GOOGLE_GEMINI_KEY`, `NODE_ENV`, and an appropriate `CORS_ORIGIN` configuration.
+
+The project has deployment configuration, but it has not yet been verified through a live deployment.
 
 ## Current Limitations
 
-- Static analysis currently supports JavaScript and a limited set of custom deterministic rules.
-- AI-generated findings may require developer verification.
-- Static analysis does not guarantee that code is free from defects.
-- The application currently focuses on submitted code snippets rather than complete repositories.
-- AI review quality depends on the availability and output of the Gemini API.
+- Static analysis supports JavaScript and a limited set of custom rules.
+- AI-generated findings may be inaccurate and require developer verification.
+- The tool reviews submitted code snippets rather than complete repositories.
+- AI review availability depends on the Gemini API.
+- There is no user authentication, persistent storage, or review history.
 
-## Project Goal
+---
 
-Vericore explores how deterministic static analysis and AI-powered contextual review can complement each other to make code reviews more useful and consistent.
-
-The project is developed as a practical learning and portfolio project focused on JavaScript, backend development, AST parsing, and AI integration.
+**Vericore** explores how deterministic static analysis and AI-powered contextual review can complement each other in a practical code-review workflow.

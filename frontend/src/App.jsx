@@ -3,6 +3,7 @@ import "prismjs/themes/prism-tomorrow.css";
 import Editor from "react-simple-code-editor";
 import prism from "prismjs";
 import axios from "axios";
+import { API_BASE_URL, MAX_CODE_LENGTH } from "./config.js";
 import "./App.css";
 
 const ReviewMarkdown = lazy(() => import("./ReviewMarkdown.jsx"));
@@ -19,12 +20,26 @@ function App() {
   async function reviewCode() {
     if (isReviewing) return;
 
+    if (!API_BASE_URL) {
+      setError(
+        "The backend URL is not configured. Set VITE_API_URL and rebuild the frontend."
+      );
+      return;
+    }
+
+    if (code.length > MAX_CODE_LENGTH) {
+      setError(
+        `Code is too long. Please submit at most ${MAX_CODE_LENGTH.toLocaleString("en-US")} characters.`
+      );
+      return;
+    }
+
     setIsReviewing(true);
     setError("");
 
     try {
       const response = await axios.post(
-        "http://localhost:3000/ai/get-review",
+        `${API_BASE_URL}/ai/get-review`,
         { code }
       );
 
@@ -212,7 +227,7 @@ function App() {
               ) : staticAnalysis.findings.length === 0 ? (
                 <div className="analysis-message analysis-clean">
                   <span className="clean-indicator">
-                    <span aria-hidden="true">âœ“</span>
+                    <span aria-hidden="true">&#10003;</span>
                     No rule matches
                   </span>
                   <p>
@@ -251,7 +266,7 @@ function App() {
                       <h3>{finding.title}</h3>
 
                       <span className="finding-location">
-                        <span aria-hidden="true">â†³</span>
+                        <span aria-hidden="true">&#8627;</span>
                         Line {finding.location.line},
                         column {finding.location.column}
                       </span>
